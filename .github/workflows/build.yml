@@ -1,5 +1,13 @@
 name: Build APK
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: apk-build
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,9 +21,15 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-      - run: gradle assembleDebug
-      - run: cp app/build/outputs/apk/debug/app-debug.apk 5G-WiFi-Download-Booster-v1.0.0.apk
+      - run: gradle --no-daemon assembleDebug
+      - run: cp app/build/outputs/apk/debug/app-debug.apk 5G-WiFi-Download-Booster-v1.1.0.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: 5G-WiFi-Download-Booster-v1.0.0
-          path: 5G-WiFi-Download-Booster-v1.0.0.apk
+          name: 5G-WiFi-Download-Booster-v1.1.0
+          path: 5G-WiFi-Download-Booster-v1.1.0.apk
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v1.1.0 >/dev/null 2>&1 || gh release create v1.1.0 --target "$GITHUB_SHA" --title "5G+ WiFi Download Booster v1.1.0" --notes "Debug signed preview. Device testing pending."
+          gh release upload v1.1.0 5G-WiFi-Download-Booster-v1.1.0.apk --clobber
